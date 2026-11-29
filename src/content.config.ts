@@ -5,6 +5,28 @@ import { z } from 'astro/zod';
 // Пустое поле в .md (например «year:» без значения) приходит как null.
 // Все необязательные поля это допускают: чего нет, то просто не выводится.
 const text = z.string().trim().nullish().transform((v) => v || undefined);
+const list = z
+  .array(z.string())
+  .nullish()
+  .transform((v) => (v && v.length ? v : undefined));
+
+// Перевод текстов проекта на другой язык (блоки «kk:» и «en:» в .md).
+// Чего в переводе нет, то берётся из русской версии.
+const translation = z
+  .object({
+    title: text,
+    role: text,
+    tags: list,
+    summary: text,
+    task: text,
+    solution: text,
+    coverAlt: text,
+    // Свободный текст под таблицей: абзацы разделяются пустой строкой.
+    body: text,
+  })
+  .nullish();
+
+const caption = z.object({ alt: text, caption: text }).nullish();
 
 const projects = defineCollection({
   loader: glob({ pattern: '*.md', base: './src/content/projects' }),
@@ -36,10 +58,14 @@ const projects = defineCollection({
             src: image(),
             alt: z.string().min(1, 'У каждого изображения должен быть alt'),
             caption: text,
+            kk: caption,
+            en: caption,
           }),
         )
         .nullish()
         .transform((v) => v ?? []),
+      kk: translation,
+      en: translation,
     }),
 });
 

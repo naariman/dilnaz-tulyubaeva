@@ -22,7 +22,8 @@ export default defineConfig({
       cssVariable: '--font-inter-tight',
       weights: [500, 800, 900],
       styles: ['normal'],
-      subsets: ['latin', 'cyrillic'],
+      // cyrillic-ext нужен для казахских букв (ә, ғ, қ, ң, ө, ұ, ү, һ, і)
+      subsets: ['latin', 'cyrillic', 'cyrillic-ext'],
       fallbacks: ['Arial Black', 'Arial', 'sans-serif'],
     },
     {
@@ -31,7 +32,19 @@ export default defineConfig({
       cssVariable: '--font-jetbrains-mono',
       weights: [400, 500, 700],
       styles: ['normal'],
-      subsets: ['latin', 'cyrillic'],
+      // cyrillic-ext нужен для казахских букв (ә, ғ, қ, ң, ө, ұ, ү, һ, і)
+      subsets: ['latin', 'cyrillic', 'cyrillic-ext'],
+      fallbacks: ['ui-monospace', 'Menlo', 'Consolas', 'monospace'],
+    },
+    // В JetBrains Mono нет части казахских букв (ә, ғ, қ, ң, ұ, һ), поэтому
+    // казахская версия сайта набирается близким по рисунку Roboto Mono.
+    {
+      provider: fontProviders.google(),
+      name: 'Roboto Mono',
+      cssVariable: '--font-roboto-mono',
+      weights: [400, 500, 700],
+      styles: ['normal'],
+      subsets: ['latin', 'cyrillic', 'cyrillic-ext'],
       fallbacks: ['ui-monospace', 'Menlo', 'Consolas', 'monospace'],
     },
   ],

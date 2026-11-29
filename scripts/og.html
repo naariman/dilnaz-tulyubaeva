@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- Шаблон картинки для превью в мессенджерах (1200×630).
-     Пересобрать public/og.png: npm run og -->
+     Язык задаётся в адресе: og.html?lang=ru | kk | en.
+     Пересобрать все три картинки: npm run og -->
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
@@ -33,12 +34,33 @@
         white-space: nowrap;
       }
       h1 span { display: block; width: fit-content; }
-      .last { padding: 4px 12px 0; background: #f4b8c8; }
+      .last { padding: 0.03em 0.075em 0; background: #f4b8c8; }
     </style>
   </head>
   <body>
-    <div class="row top"><span>Д.Т.</span><span>Портфолио 2026</span></div>
-    <h1><span>Дильназ</span><span class="last">Тюлюбаева</span></h1>
-    <div class="row bottom"><span>Архитектор</span><span>Алматы, Казахстан</span></div>
+    <div class="row top"><span id="initials"></span><span id="portfolio"></span></div>
+    <h1 id="name"><span id="first"></span><span class="last" id="last"></span></h1>
+    <div class="row bottom"><span id="role"></span><span>Revit / AutoCAD / 3ds Max</span></div>
+    <script>
+      const texts = {
+        ru: { initials: 'Д.Т.', portfolio: 'Портфолио 2026', first: 'Дильназ', last: 'Тюлюбаева', role: 'Архитектор' },
+        kk: { initials: 'Д.Т.', portfolio: 'Портфолио 2026', first: 'Дильназ', last: 'Тюлюбаева', role: 'Сәулетші' },
+        en: { initials: 'D.T.', portfolio: 'Portfolio 2026', first: 'Dilnaz', last: 'Tyulyubayeva', role: 'Architect' },
+      };
+      const lang = new URLSearchParams(location.search).get('lang') || 'ru';
+      const t = texts[lang] || texts.ru;
+      document.documentElement.lang = lang;
+      for (const [id, value] of Object.entries(t)) document.getElementById(id).textContent = value;
+      // Длинная фамилия: уменьшаем кегль, пока плашка не поместится в поля.
+      document.fonts.ready.then(() => {
+        const h1 = document.getElementById('name');
+        const last = document.getElementById('last');
+        let size = 158;
+        while (last.getBoundingClientRect().width > 1072 && size > 80) {
+          size -= 2;
+          h1.style.fontSize = size + 'px';
+        }
+      });
+    </script>
   </body>
 </html>

@@ -1,17 +1,33 @@
 ---
 import Base from '../layouts/Base.astro';
-import { site, href } from '../data/site';
+import { locales, localeNames, useTranslations, href } from '../i18n';
+
+// Страница одна на все языки (так устроен хостинг), поэтому текст на трёх.
+const messages = {
+  ru: { title: 'Страницы нет', text: 'Возможно, проект переименован или ещё не опубликован.', home: 'На главную' },
+  kk: { title: 'Бет табылмады', text: 'Жоба атауы өзгерген немесе әлі жарияланбаған болуы мүмкін.', home: 'Басты бетке' },
+  en: { title: 'Page not found', text: 'The project may have been renamed or not published yet.', home: 'Home page' },
+};
+const t = useTranslations('ru');
 ---
 
-<Base title={`Страница не найдена — ${site.firstName} ${site.lastName}`}>
+<Base title={`404 — ${t.firstName} ${t.lastName}`}>
   <section class="section missing">
-    <p class="label">Ошибка 404</p>
-    <h1 class="display missing__title">Страницы нет</h1>
-    <p class="lead">Возможно, проект переименован или ещё не опубликован.</p>
-    <div class="actions">
-      <a class="btn btn--accent" href={href()}>На главную</a>
-      <a class="btn" href={href('#projects')}>Все проекты</a>
-    </div>
+    <p class="label">404</p>
+    <h1 class="display missing__title">{messages.ru.title}</h1>
+    {
+      locales.map((l) => (
+        <div class="missing__row" lang={l}>
+          <p class="lead">
+            {l !== 'ru' && <strong>{messages[l].title}. </strong>}
+            {messages[l].text}
+          </p>
+          <a class:list={['btn', { 'btn--accent': l === 'ru' }]} href={href('', l)}>
+            {messages[l].home} · {localeNames[l].short}
+          </a>
+        </div>
+      ))
+    }
   </section>
 </Base>
 
@@ -22,5 +38,19 @@ import { site, href } from '../data/site';
 
   .missing__title {
     font-size: clamp(2.75rem, 11vw, 9rem);
+  }
+
+  .missing__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 32px;
+    padding-top: 24px;
+    border-top: var(--hair) solid var(--ink);
+  }
+
+  .missing__row .lead {
+    max-width: 30em;
   }
 </style>

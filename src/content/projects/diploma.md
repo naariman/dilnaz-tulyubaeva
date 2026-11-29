@@ -22,4 +22,12 @@ gallery:
 #  - src: ./diploma/01.jpg
 #    alt: Что изображено на картинке
 #    caption: Подпись под изображением
+
+# Переводы: чего здесь нет, берётся из русской версии.
+kk:
+  title: Дипломдық жоба
+  summary:
+en:
+  title: Diploma project
+  summary:
 ---

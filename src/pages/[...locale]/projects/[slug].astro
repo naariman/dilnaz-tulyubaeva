@@ -1,22 +1,25 @@
 ---
 import { Image, getImage } from 'astro:assets';
 import { render } from 'astro:content';
-import Base from '../../layouts/Base.astro';
-import { site, href } from '../../data/site';
-import { getProjects, pad2, type Project } from '../../data/projects';
+import Base from '../../../layouts/Base.astro';
+import { getProjects, localize, pad2, type Project } from '../../../data/projects';
+import { localeParams, localeFromParam, useTranslations, href, defaultLocale } from '../../../i18n';
 
+// Каждая страница проекта собирается на трёх языках.
 export async function getStaticPaths() {
   const projects = await getProjects();
-  return projects.map((project, index) => ({
-    params: { slug: project.id },
-    props: {
-      project,
-      index,
-      total: projects.length,
-      prev: projects[index - 1],
-      next: projects[index + 1],
-    },
-  }));
+  return localeParams.flatMap(({ param }) =>
+    projects.map((project, index) => ({
+      params: { locale: param, slug: project.id },
+      props: {
+        project,
+        index,
+        total: projects.length,
+        prev: projects[index - 1],
+        next: projects[index + 1],
+      },
+    })),
+  );
 }
 
 interface Props {
@@ -28,17 +31,24 @@ interface Props {
 }
 
 const { project, index, total, prev, next } = Astro.props;
-const { title, year, role, tags, summary, task, solution, cover, coverAlt, gallery, draft } = project.data;
+const locale = localeFromParam(Astro.params.locale);
+const t = useTranslations(locale);
+const { title, year, role, tags, summary, task, solution, cover, coverAlt, gallery, draft, body } = localize(
+  project,
+  locale,
+);
 
+// Свободный текст: для перевода берётся поле body из блока языка,
+// иначе тело .md-файла (русский текст).
 const { Content } = await render(project);
-const hasBody = Boolean(project.body?.trim());
+const hasBody = !body && Boolean(project.body?.trim());
 
 // В режиме разработки пустые поля подсвечены подсказкой, на сайте они скрыты.
-const hint = (value: string | undefined) => value ?? (import.meta.env.DEV ? '[не заполнено]' : undefined);
+const hint = (value: string | undefined) => value ?? (import.meta.env.DEV ? t.ui.notFilled : undefined);
 const facts = [
-  { label: 'Год', value: hint(year) },
-  { label: 'Роль', value: hint(role) },
-  { label: 'Теги', value: tags.length ? tags.join(' / ') : hint(undefined) },
+  { label: t.ui.year, value: hint(year) },
+  { label: t.ui.roleLabel, value: hint(role) },
+  { label: t.ui.tags, value: tags.length ? tags.join(' / ') : hint(undefined) },
 ].filter((fact) => fact.value);
 
 const paragraphs = (value: string | undefined) =>
@@ -48,8 +58,8 @@ const paragraphs = (value: string | undefined) =>
     .filter(Boolean);
 
 const blocks = [
-  { label: 'Задача', text: paragraphs(task) },
-  { label: 'Решение', text: paragraphs(solution) },
+  { label: t.ui.task, text: paragraphs(task) },
+  { label: t.ui.solution, text: paragraphs(solution) },
 ].filter((block) => block.text.length > 0);
 
 // Крупные версии для просмотра чертежей: картинка в галерее ведёт на них.
@@ -69,13 +79,16 @@ const og = ogSource
   ? await getImage({ src: ogSource, width: 1200, height: 630, fit: 'cover', format: 'jpg' })
   : undefined;
 
-const pageTitle = `${title} — ${site.firstName} ${site.lastName}`;
-const allProjects = href('#projects');
+const pageTitle = `${title} — ${t.firstName} ${t.lastName}`;
+const allProjects = href('#projects', locale);
+const bodyParagraphs = paragraphs(body);
 ---
 
 <Base
+  locale={locale}
+  path={`projects/${project.id}/`}
   title={pageTitle}
-  description={summary ?? site.description}
+  description={summary ?? t.description}
   image={og?.src}
   imageAlt={og ? (coverAlt ?? gallery[0]?.alt ?? title) : undefined}
   type="article"
@@ -83,15 +96,15 @@ const allProjects = href('#projects');
   <article>
     <header class="phead">
       <p class="phead__crumbs label">
-        <a href={allProjects}><span aria-hidden="true">←</span> Все проекты</a>
-        <span>Проект {pad2(index + 1)} / {pad2(total)}</span>
+        <a href={allProjects}><span aria-hidden="true">←</span> {t.ui.allProjects}</a>
+        <span>{t.ui.project} {pad2(index + 1)} / {pad2(total)}</span>
       </p>
       <h1 class="phead__title display">{title}</h1>
-      {draft && <p class="phead__draft label">Черновик: виден только в режиме разработки</p>}
+      {draft && <p class="phead__draft label">{t.ui.draft}</p>}
     </header>
 
     <section class="section brief" aria-labelledby="brief-title">
-      <h2 class="title brief__title" id="brief-title">О проекте</h2>
+      <h2 class="title brief__title" id="brief-title">{t.ui.aboutProject}</h2>
       <div class="brief__body">
         {summary && <p class="lead">{summary}</p>}
 
@@ -124,8 +137,18 @@ const allProjects = href('#projects');
         }
 
         {
-          hasBody && (
+          bodyParagraphs.length > 0 && (
             <div class="prose">
+              {bodyParagraphs.map((p) => (
+                <p>{p}</p>
+              ))}
+            </div>
+          )
+        }
+
+        {
+          hasBody && (
+            <div class="prose" lang={defaultLocale}>
               <Content />
             </div>
           )
@@ -134,7 +157,7 @@ const allProjects = href('#projects');
     </section>
 
     <section class="section" aria-labelledby="gallery-title">
-      <h2 class="title" id="gallery-title">Материалы</h2>
+      <h2 class="title" id="gallery-title">{t.ui.materials}</h2>
 
       {
         figures.length > 0 ? (
@@ -153,7 +176,7 @@ const allProjects = href('#projects');
                           : '(min-width: 720px) 43vw, calc(100vw - 40px)'
                       }
                     />
-                    <span class="visually-hidden">Открыть крупно в новой вкладке</span>
+                    <span class="visually-hidden">{t.ui.openLarge}</span>
                   </a>
                   <figcaption class="gallery__caption">
                     <span class="label">{pad2(i + 1)}</span>
@@ -165,31 +188,31 @@ const allProjects = href('#projects');
           </ul>
         ) : (
           <div class="hatch gallery__empty">
-            <span class="hatch__label">Изображения готовятся</span>
+            <span class="hatch__label">{t.ui.imagesSoon}</span>
           </div>
         )
       }
     </section>
 
-    <nav class="pnav" aria-label="Другие проекты">
+    <nav class="pnav" aria-label={t.ui.otherProjects}>
       {
         prev ? (
-          <a class="pnav__link" href={href(`projects/${prev.id}/`)} rel="prev">
-            <span class="label"><span aria-hidden="true">←</span> Предыдущий проект</span>
-            <span class="pnav__title display">{prev.data.title}</span>
+          <a class="pnav__link" href={href(`projects/${prev.id}/`, locale)} rel="prev">
+            <span class="label"><span aria-hidden="true">←</span> {t.ui.prev}</span>
+            <span class="pnav__title display">{localize(prev, locale).title}</span>
           </a>
         ) : (
           <a class="pnav__link" href={allProjects}>
-            <span class="label"><span aria-hidden="true">←</span> К списку</span>
-            <span class="pnav__title display">Все проекты</span>
+            <span class="label"><span aria-hidden="true">←</span> {t.ui.toList}</span>
+            <span class="pnav__title display">{t.ui.allProjects}</span>
           </a>
         )
       }
       {
         next && (
-          <a class="pnav__link pnav__link--next" href={href(`projects/${next.id}/`)} rel="next">
-            <span class="label">Следующий проект <span aria-hidden="true">→</span></span>
-            <span class="pnav__title display">{next.data.title}</span>
+          <a class="pnav__link pnav__link--next" href={href(`projects/${next.id}/`, locale)} rel="next">
+            <span class="label">{t.ui.next} <span aria-hidden="true">→</span></span>
+            <span class="pnav__title display">{localize(next, locale).title}</span>
           </a>
         )
       }

@@ -1,13 +1,22 @@
 ---
 import { Image } from 'astro:assets';
-import Base from '../layouts/Base.astro';
-import { site, href } from '../data/site';
-import { getProjects, pad2 } from '../data/projects';
+import Base from '../../layouts/Base.astro';
+import { site } from '../../data/site';
+import { getProjects, localize, pad2 } from '../../data/projects';
+import { localeParams, localeFromParam, useTranslations, href } from '../../i18n';
+
+// Одна и та же страница собирается трижды: / (русский), /kk/ и /en/.
+export function getStaticPaths() {
+  return localeParams.map(({ param }) => ({ params: { locale: param } }));
+}
+
+const locale = localeFromParam(Astro.params.locale);
+const t = useTranslations(locale);
 
 // Фото автора: src/assets/avatar.jpg (подойдёт и .jpeg, .png, .webp).
 // Пока файла нет, на его месте штриховка, сборка не ломается.
 const avatars = import.meta.glob<{ default: ImageMetadata }>(
-  '../assets/avatar.{jpg,jpeg,png,webp,JPG,JPEG,PNG}',
+  '../../assets/avatar.{jpg,jpeg,png,webp,JPG,JPEG,PNG}',
   { eager: true },
 );
 const avatar = Object.values(avatars)[0]?.default;
@@ -21,26 +30,25 @@ const avatarSizes = `(min-width: 720px) ${Math.ceil(25 * cropFactor)}vw, calc((1
 const projects = await getProjects();
 ---
 
-<Base>
+<Base locale={locale}>
   <!-- Первый экран -->
   <section class="hero">
     <p class="hero__meta label">
-      <span>{site.role}</span>
-      <span>{site.location}</span>
-      <span>Портфолио {site.year}</span>
+      <span>{t.role}</span>
+      <span>{t.portfolio} {site.year}</span>
     </p>
 
-    <h1 class="hero__name display">
-      <span class="hero__first">{site.firstName}</span>
-      <span class="hero__last">{site.lastName}</span>
+    <h1 class="hero__name display" style={`font-size: ${t.nameSize}`}>
+      <span class="hero__first">{t.firstName}</span>
+      <span class="hero__last">{t.lastName}</span>
     </h1>
 
     <div class="hero__body">
       <div class="hero__intro">
-        <p class="lead">{site.intro}</p>
+        <p class="lead">{t.intro}</p>
         <div class="actions">
-          <a class="btn btn--accent" href="#projects">Проекты <span aria-hidden="true">↓</span></a>
-          <a class="btn" href="#contacts">Связаться</a>
+          <a class="btn btn--accent" href="#projects">{t.ui.projectsButton} <span aria-hidden="true">↓</span></a>
+          <a class="btn" href="#contacts">{t.ui.contactButton}</a>
         </div>
       </div>
 
@@ -49,13 +57,13 @@ const projects = await getProjects();
           avatar ? (
             <Image
               src={avatar}
-              alt={`${site.firstName} ${site.lastName}, портрет`}
+              alt={`${t.firstName} ${t.lastName}, ${t.ui.portrait}`}
               widths={[480, 720, 960, 1280, 1600].filter((w) => w < avatar.width).concat(avatar.width)}
               sizes={avatarSizes}
               priority
             />
           ) : (
-            <div class="hatch hero__photo-empty" role="img" aria-label="Место для фото автора">
+            <div class="hatch hero__photo-empty" role="img" aria-label={t.ui.photoPlaceholder}>
               <span class="hatch__label hatch__label--accent">Фото: src/assets/avatar.jpg</span>
             </div>
           )
@@ -66,12 +74,12 @@ const projects = await getProjects();
 
   <!-- (1) Обо мне -->
   <section class="section about" id="about" aria-labelledby="about-title">
-    <h2 class="title about__title" id="about-title">(1) Обо мне</h2>
+    <h2 class="title about__title" id="about-title">(1) {t.nav.about}</h2>
     <div class="about__body">
-      <p class="lead">{site.about}</p>
+      <p class="lead">{t.about}</p>
       <dl class="facts">
         {
-          site.facts.map((fact) => (
+          t.facts.map((fact) => (
             <div class="facts__row">
               <dt class="label">{fact.label}</dt>
               <dd>{fact.value}</dd>
@@ -84,12 +92,12 @@ const projects = await getProjects();
 
   <!-- (2) Проекты -->
   <section class="section" id="projects" aria-labelledby="projects-title">
-    <h2 class="title" id="projects-title">(2) Проекты</h2>
+    <h2 class="title" id="projects-title">(2) {t.nav.projects}</h2>
 
     <ol class="projects" role="list">
       {
         projects.map((project, i) => {
-          const { title, summary, tags, year, cover, coverAlt, draft } = project.data;
+          const { title, summary, tags, year, cover, coverAlt, draft } = localize(project, locale);
           const meta = [...tags, year].filter(Boolean);
           return (
             <li class="project">
@@ -98,23 +106,23 @@ const projects = await getProjects();
               </span>
               <div class="project__body">
                 <h3 class="project__title display">
-                  <a href={href(`projects/${project.id}/`)}>{title}</a>
+                  <a href={href(`projects/${project.id}/`, locale)}>{title}</a>
                 </h3>
                 {summary && <p class="project__summary">{summary}</p>}
                 {meta.length > 0 && (
-                  <ul class="project__tags label" aria-label="Теги и год">
+                  <ul class="project__tags label" aria-label={t.ui.tagsAndYear}>
                     {meta.map((tag) => (
                       <li>{tag}</li>
                     ))}
                   </ul>
                 )}
-                {draft && <p class="project__draft label">Черновик: виден только в режиме разработки</p>}
+                {draft && <p class="project__draft label">{t.ui.draft}</p>}
               </div>
               <div class:list={['project__media', { 'project__media--empty': !cover }]}>
                 {cover ? (
                   <Image
                     src={cover}
-                    alt={coverAlt ?? `Обложка проекта «${title}»`}
+                    alt={coverAlt ?? t.ui.coverOf(title)}
                     widths={[360, 540, 720, 1080]}
                     sizes="(min-width: 720px) 27vw, calc(100vw - 40px)"
                   />
@@ -131,14 +139,14 @@ const projects = await getProjects();
 
   <!-- (3) Навыки -->
   <section class="section" id="skills" aria-labelledby="skills-title">
-    <h2 class="title" id="skills-title">(3) Навыки</h2>
+    <h2 class="title" id="skills-title">(3) {t.nav.skills}</h2>
 
-    <ul class="software display" aria-label="Программы">
+    <ul class="software display" aria-label={t.ui.software}>
       {site.software.map((name) => <li>{name.replace(' ', ' ')}</li>)}
     </ul>
 
-    <ul class="extra label" aria-label="Дополнительно">
-      {site.extraSkills.map((skill) => <li>{skill}</li>)}
+    <ul class="extra label" aria-label={t.ui.extra}>
+      {t.extraSkills.map((skill) => <li>{skill}</li>)}
     </ul>
   </section>
 </Base>
@@ -163,7 +171,7 @@ const projects = await getProjects();
 
   .hero__name {
     margin-top: clamp(20px, 2.6vw, 36px);
-    font-size: clamp(44px, 13.5vw, 194px);
+    /* Кегль задаётся в словаре (nameSize): он зависит от длины фамилии. */
     /* Чуть плотнее остальных заголовков (-0.03em), чтобы плашка с фамилией
        не упиралась в край экрана и в полосу прокрутки. */
     letter-spacing: -0.04em;
