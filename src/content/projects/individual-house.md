@@ -11,23 +11,23 @@ tags:
   - Эскизный проект
   - Revit
 
-summary: "Эскизный проект двухэтажного жилого дома: планы этажей с расстановкой мебели и фасады."
+summary: "Эскизный проект двухэтажного жилого дома: визуализация, планы этажей с расстановкой мебели и фасады."
 
 task:
 solution:
 
-cover: ./individual-house/00-model.png
-coverAlt: Объёмная модель двухэтажного жилого дома с односкатной кровлей, террасой под перголой и гаражом
+cover: ./individual-house/00-render.jpg
+coverAlt: Визуализация двухэтажного дома с чёрной двускатной кровлей и балконом на лугу среди деревьев
 gallery:
-  - src: ./individual-house/00-model.png
-    alt: Объёмная модель двухэтажного жилого дома с односкатной кровлей, террасой под перголой и гаражом
-    caption: 3D-вид жилого дома, модель в Revit
+  - src: ./individual-house/00-render.jpg
+    alt: Визуализация двухэтажного дома с чёрной двускатной кровлей и балконом на лугу среди деревьев
+    caption: Визуализация дома, вид со стороны фасада А–Б
     kk:
-      alt: Бір еңісті шатыры, перголалы террасасы және гаражы бар екі қабатты тұрғын үйдің көлемдік моделі
-      caption: Тұрғын үйдің 3D-көрінісі, Revit-тегі модель
+      alt: Қара екі еңісті шатыры мен балконы бар екі қабатты үйдің ағаштар арасындағы шалғындағы визуализациясы
+      caption: Үйдің визуализациясы, А–Б қасбеті жағынан көрініс
     en:
-      alt: 3D model of a two-storey house with a mono-pitched roof, a pergola-covered terrace and a garage
-      caption: 3D view of the house, Revit model
+      alt: Rendering of a two-storey house with a black gable roof and a balcony in a meadow among trees
+      caption: Rendering of the house, view from elevation A–B
   - src: ./individual-house/01-plan-1.jpg
     alt: Лист с планом первого этажа, расстановкой мебели и спецификацией помещений
     caption: План первого этажа с мебелью на отм. 0,000
@@ -72,8 +72,8 @@ kk:
     - Тұрғын үй
     - Эскиздік жоба
     - Revit
-  summary: "Екі қабатты тұрғын үйдің эскиздік жобасы: жиһаз орналастырылған қабат жоспарлары мен қасбеттер."
-  coverAlt: Бір еңісті шатыры, перголалы террасасы және гаражы бар екі қабатты тұрғын үйдің көлемдік моделі
+  summary: "Екі қабатты тұрғын үйдің эскиздік жобасы: визуализация, жиһаз орналастырылған қабат жоспарлары мен қасбеттер."
+  coverAlt: Қара екі еңісті шатыры мен балконы бар екі қабатты үйдің ағаштар арасындағы шалғындағы визуализациясы
   body: |
     Үй осьтер бойынша 6,3 × 10,3 м, екі қабатты, шатыры екі еңісті, жота белгісі +8,839.
 
@@ -86,8 +86,8 @@ en:
     - House
     - Schematic design
     - Revit
-  summary: "Schematic design of a two-storey house: furnished floor plans and elevations."
-  coverAlt: 3D model of a two-storey house with a mono-pitched roof, a pergola-covered terrace and a garage
+  summary: "Schematic design of a two-storey house: a rendering, furnished floor plans and elevations."
+  coverAlt: Rendering of a two-storey house with a black gable roof and a balcony in a meadow among trees
   body: |
     The house measures 6.3 × 10.3 m between axes and has two storeys and a gable roof with the ridge at +8.839.
 
