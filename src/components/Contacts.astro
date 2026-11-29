@@ -1,0 +1,59 @@
+---
+import { site } from '../data/site';
+---
+
+<footer class="contacts on-dark" id="contacts">
+  <h2 class="title">(4) Контакты</h2>
+  <p class="contacts__phone display">
+    <a href={site.phone.href}>{site.phone.label}</a>
+  </p>
+  <div class="actions">
+    <a class="btn btn--accent" href={site.whatsapp} target="_blank" rel="noopener">
+      WhatsApp <span aria-hidden="true">→</span>
+    </a>
+    <a class="btn" href={site.telegram.href} target="_blank" rel="noopener">
+      Telegram <span class="keep-case">{site.telegram.handle}</span>
+    </a>
+  </div>
+  <p class="contacts__foot label">
+    <span>{site.firstName} {site.lastName}</span>
+    <span>{site.city}, {site.year}</span>
+  </p>
+</footer>
+
+<style>
+  .contacts {
+    padding: var(--section-y) var(--pad) 28px;
+    border-top: var(--line) solid var(--ink);
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  .contacts__phone {
+    margin: clamp(20px, 2.6vw, 36px) 0 clamp(24px, 2.8vw, 40px);
+    font-size: clamp(2.125rem, 8.3vw, 7.5rem);
+    letter-spacing: -0.04em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .contacts__phone a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .contacts__phone a:hover {
+    color: var(--white);
+  }
+
+  .contacts__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 24px;
+    margin-top: clamp(28px, 3vw, 40px);
+    padding-top: 20px;
+    border-top: var(--hair) solid var(--white);
+    font-size: 0.6875rem;
+  }
+</style>

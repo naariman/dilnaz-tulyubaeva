@@ -1,0 +1,409 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { site, href } from '../../data/site';
+import { getProjects, pad2, type Project } from '../../data/projects';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project, index) => ({
+    params: { slug: project.id },
+    props: {
+      project,
+      index,
+      total: projects.length,
+      prev: projects[index - 1],
+      next: projects[index + 1],
+    },
+  }));
+}
+
+interface Props {
+  project: Project;
+  index: number;
+  total: number;
+  prev?: Project;
+  next?: Project;
+}
+
+const { project, index, total, prev, next } = Astro.props;
+const { title, year, role, tags, summary, task, solution, cover, coverAlt, gallery, draft } = project.data;
+
+const { Content } = await render(project);
+const hasBody = Boolean(project.body?.trim());
+
+// В режиме разработки пустые поля подсвечены подсказкой, на сайте они скрыты.
+const hint = (value: string | undefined) => value ?? (import.meta.env.DEV ? '[не заполнено]' : undefined);
+const facts = [
+  { label: 'Год', value: hint(year) },
+  { label: 'Роль', value: hint(role) },
+  { label: 'Теги', value: tags.length ? tags.join(' / ') : hint(undefined) },
+].filter((fact) => fact.value);
+
+const paragraphs = (value: string | undefined) =>
+  (value ?? '')
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+const blocks = [
+  { label: 'Задача', text: paragraphs(task) },
+  { label: 'Решение', text: paragraphs(solution) },
+].filter((block) => block.text.length > 0);
+
+// Крупные версии для просмотра чертежей: картинка в галерее ведёт на них.
+const figures = await Promise.all(
+  gallery.map(async (item) => {
+    const full = await getImage({ src: item.src, width: Math.min(item.src.width, 2400) });
+    // Во всю ширину встают только панорамные картинки достаточного размера:
+    // маленькую лучше показать в колонке, чем растягивать до мыла.
+    const wide = item.src.width / item.src.height >= 1.8 && item.src.width >= 1100;
+    return { ...item, full: full.src, wide };
+  }),
+);
+
+// Превью для мессенджеров: обложка проекта, если она есть.
+const ogSource = cover ?? gallery[0]?.src;
+const og = ogSource
+  ? await getImage({ src: ogSource, width: 1200, height: 630, fit: 'cover', format: 'jpg' })
+  : undefined;
+
+const pageTitle = `${title} — ${site.firstName} ${site.lastName}`;
+const allProjects = href('#projects');
+---
+
+<Base
+  title={pageTitle}
+  description={summary ?? site.description}
+  image={og?.src}
+  imageAlt={og ? (coverAlt ?? gallery[0]?.alt ?? title) : undefined}
+  type="article"
+>
+  <article>
+    <header class="phead">
+      <p class="phead__crumbs label">
+        <a href={allProjects}><span aria-hidden="true">←</span> Все проекты</a>
+        <span>Проект {pad2(index + 1)} / {pad2(total)}</span>
+      </p>
+      <h1 class="phead__title display">{title}</h1>
+      {draft && <p class="phead__draft label">Черновик: виден только в режиме разработки</p>}
+    </header>
+
+    <section class="section brief" aria-labelledby="brief-title">
+      <h2 class="title brief__title" id="brief-title">О проекте</h2>
+      <div class="brief__body">
+        {summary && <p class="lead">{summary}</p>}
+
+        {
+          facts.length > 0 && (
+            <dl class="facts">
+              {facts.map((fact) => (
+                <div class="facts__row">
+                  <dt class="label">{fact.label}</dt>
+                  <dd>{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )
+        }
+
+        {
+          blocks.length > 0 && (
+            <div class="brief__blocks">
+              {blocks.map((block) => (
+                <section>
+                  <h3 class="label brief__label">{block.label}</h3>
+                  {block.text.map((p) => (
+                    <p>{p}</p>
+                  ))}
+                </section>
+              ))}
+            </div>
+          )
+        }
+
+        {
+          hasBody && (
+            <div class="prose">
+              <Content />
+            </div>
+          )
+        }
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="gallery-title">
+      <h2 class="title" id="gallery-title">Материалы</h2>
+
+      {
+        figures.length > 0 ? (
+          <ul class="gallery" role="list">
+            {figures.map((item, i) => (
+              <li class:list={['gallery__item', { 'gallery__item--wide': item.wide || figures.length === 1 }]}>
+                <figure>
+                  <a class="gallery__frame" href={item.full} target="_blank" rel="noopener">
+                    <Image
+                      src={item.src}
+                      alt={item.alt}
+                      widths={[480, 800, 1200, 1600]}
+                      sizes={
+                        item.wide || figures.length === 1
+                          ? '(min-width: 1440px) 1216px, calc(100vw - 40px)'
+                          : '(min-width: 720px) 43vw, calc(100vw - 40px)'
+                      }
+                    />
+                    <span class="visually-hidden">Открыть крупно в новой вкладке</span>
+                  </a>
+                  <figcaption class="gallery__caption">
+                    <span class="label">{pad2(i + 1)}</span>
+                    {item.caption && <span>{item.caption}</span>}
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div class="hatch gallery__empty">
+            <span class="hatch__label">Изображения готовятся</span>
+          </div>
+        )
+      }
+    </section>
+
+    <nav class="pnav" aria-label="Другие проекты">
+      {
+        prev ? (
+          <a class="pnav__link" href={href(`projects/${prev.id}/`)} rel="prev">
+            <span class="label"><span aria-hidden="true">←</span> Предыдущий проект</span>
+            <span class="pnav__title display">{prev.data.title}</span>
+          </a>
+        ) : (
+          <a class="pnav__link" href={allProjects}>
+            <span class="label"><span aria-hidden="true">←</span> К списку</span>
+            <span class="pnav__title display">Все проекты</span>
+          </a>
+        )
+      }
+      {
+        next && (
+          <a class="pnav__link pnav__link--next" href={href(`projects/${next.id}/`)} rel="next">
+            <span class="label">Следующий проект <span aria-hidden="true">→</span></span>
+            <span class="pnav__title display">{next.data.title}</span>
+          </a>
+        )
+      }
+    </nav>
+  </article>
+</Base>
+
+<style>
+  /* ---------- Шапка проекта ---------- */
+  .phead {
+    padding: clamp(24px, 3vw, 44px) var(--pad) var(--section-y);
+    border-top: var(--line) solid var(--ink);
+  }
+
+  .phead__crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 20px;
+    font-weight: 500;
+    font-size: 0.6875rem;
+  }
+
+  .phead__crumbs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 44px;
+    margin: -14px -8px;
+    padding: 0 8px;
+    text-underline-offset: 3px;
+  }
+
+  .phead__crumbs a:hover {
+    background: var(--accent);
+  }
+
+  .phead__title {
+    max-width: 14em;
+    margin-top: clamp(28px, 4vw, 56px);
+    font-size: clamp(2.125rem, 8.6vw, 7.75rem);
+  }
+
+  .phead__draft {
+    width: fit-content;
+    margin-top: 24px;
+    padding: 4px 8px;
+    background: var(--ink);
+    color: var(--white);
+    font-size: 0.6875rem;
+  }
+
+  /* ---------- О проекте ---------- */
+  .brief {
+    display: grid;
+    grid-template-columns: 25% minmax(0, 1fr);
+  }
+
+  .brief__title {
+    width: min-content;
+  }
+
+  .brief__body > * + * {
+    margin-top: clamp(28px, 3.4vw, 48px);
+  }
+
+  .brief__blocks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 32px clamp(24px, 4vw, 56px);
+  }
+
+  .brief__label {
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: var(--hair) solid var(--ink);
+  }
+
+  .brief__blocks p + p,
+  .prose :global(* + *) {
+    margin-top: 1em;
+  }
+
+  .prose {
+    max-width: 68ch;
+  }
+
+  .prose :global(h2),
+  .prose :global(h3) {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 1.375rem;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+  }
+
+  .prose :global(ul) {
+    padding-left: 1.5em;
+    list-style: square;
+  }
+
+  .prose :global(ol) {
+    padding-left: 2em;
+    list-style: decimal;
+  }
+
+  .prose :global(a) {
+    text-underline-offset: 3px;
+  }
+
+  .prose :global(a:hover) {
+    background: var(--accent);
+  }
+
+  @media (max-width: 899px) {
+    .brief {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+
+    .brief__title {
+      width: auto;
+    }
+  }
+
+  /* ---------- Галерея ---------- */
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(28px, 3.4vw, 48px) clamp(20px, 2.6vw, 36px);
+    margin-top: clamp(28px, 3.6vw, 52px);
+  }
+
+  .gallery__item--wide {
+    grid-column: 1 / -1;
+  }
+
+  .gallery__frame {
+    display: block;
+    border: var(--line) solid var(--ink);
+    background: var(--white);
+  }
+
+  .gallery__frame img {
+    width: 100%;
+  }
+
+  .gallery__caption {
+    display: flex;
+    gap: 1.25em;
+    margin-top: 12px;
+  }
+
+  .gallery__empty {
+    aspect-ratio: 16 / 6;
+    min-height: 200px;
+    margin-top: clamp(28px, 3.6vw, 52px);
+    border: var(--line) solid var(--ink);
+  }
+
+  @media (max-width: 719px) {
+    .gallery {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* ---------- Предыдущий / следующий ---------- */
+  .pnav {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    border-top: var(--line) solid var(--ink);
+  }
+
+  .pnav__link {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: clamp(28px, 3.4vw, 48px) var(--pad);
+    text-decoration: none;
+  }
+
+  .pnav__link + .pnav__link {
+    border-left: var(--line) solid var(--ink);
+  }
+
+  .pnav__link--next {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .pnav__link:hover {
+    background: var(--accent);
+  }
+
+  .pnav__link:focus-visible {
+    outline-offset: -8px;
+  }
+
+  .pnav__title {
+    font-size: clamp(1.375rem, 2.6vw, 2.25rem);
+    line-height: 1;
+  }
+
+  @media (max-width: 599px) {
+    .pnav {
+      grid-auto-flow: row;
+    }
+
+    .pnav__link + .pnav__link {
+      border-left: 0;
+      border-top: var(--line) solid var(--ink);
+    }
+  }
+</style>

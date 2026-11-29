@@ -1,0 +1,69 @@
+---
+import { Font } from 'astro:assets';
+import Header from '../components/Header.astro';
+import Contacts from '../components/Contacts.astro';
+import { site, href } from '../data/site';
+import '../styles/global.css';
+
+interface Props {
+  /** Заголовок вкладки и превью. По умолчанию заголовок сайта. */
+  title?: string;
+  description?: string;
+  /** Абсолютный или относительный адрес картинки для превью в мессенджерах. */
+  image?: string;
+  imageAlt?: string;
+  type?: 'website' | 'article';
+}
+
+const {
+  title = site.title,
+  description = site.description,
+  image = href('og.png'),
+  imageAlt = `${site.firstName} ${site.lastName}. ${site.role}, ${site.city}`,
+  type = 'website',
+} = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(image, Astro.site);
+---
+
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={`${site.firstName} ${site.lastName}`} />
+    <meta name="theme-color" content="#e6e4df" />
+    <link rel="canonical" href={canonical} />
+
+    <link rel="icon" href={href('favicon.png')} type="image/png" sizes="48x48" />
+    <link rel="icon" href={href('favicon.svg')} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={href('apple-touch-icon.png')} />
+
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={`${site.firstName} ${site.lastName}`} />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <Font cssVariable="--font-inter-tight" preload={[{ subset: 'cyrillic' }, { subset: 'latin' }]} />
+    <Font cssVariable="--font-jetbrains-mono" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">К содержанию</a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Contacts />
+  </body>
+</html>

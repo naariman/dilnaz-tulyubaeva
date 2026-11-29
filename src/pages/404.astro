@@ -1,0 +1,26 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, href } from '../data/site';
+---
+
+<Base title={`Страница не найдена — ${site.firstName} ${site.lastName}`}>
+  <section class="section missing">
+    <p class="label">Ошибка 404</p>
+    <h1 class="display missing__title">Страницы нет</h1>
+    <p class="lead">Возможно, проект переименован или ещё не опубликован.</p>
+    <div class="actions">
+      <a class="btn btn--accent" href={href()}>На главную</a>
+      <a class="btn" href={href('#projects')}>Все проекты</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .missing > * + * {
+    margin-top: 28px;
+  }
+
+  .missing__title {
+    font-size: clamp(2.75rem, 11vw, 9rem);
+  }
+</style>

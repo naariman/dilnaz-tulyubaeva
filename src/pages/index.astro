@@ -1,0 +1,424 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { site, href } from '../data/site';
+import { getProjects, pad2 } from '../data/projects';
+
+// Фото автора: src/assets/avatar.jpg (подойдёт и .jpeg, .png, .webp).
+// Пока файла нет, на его месте штриховка, сборка не ломается.
+const avatars = import.meta.glob<{ default: ImageMetadata }>(
+  '../assets/avatar.{jpg,jpeg,png,webp,JPG,JPEG,PNG}',
+  { eager: true },
+);
+const avatar = Object.values(avatars)[0]?.default;
+
+// Фото обрезается до 4:5 средствами CSS. Если исходник шире (например 4:3),
+// браузеру нужна версия крупнее рамки, иначе после обрезки фото будет мыльным.
+// Коэффициент подсказывает ему это через атрибут sizes.
+const cropFactor = avatar ? Math.max(1, avatar.width / avatar.height / (4 / 5)) : 1;
+const avatarSizes = `(min-width: 720px) ${Math.ceil(25 * cropFactor)}vw, calc((100vw - 40px) * ${cropFactor.toFixed(2)})`;
+
+const projects = await getProjects();
+---
+
+<Base>
+  <!-- Первый экран -->
+  <section class="hero">
+    <p class="hero__meta label">
+      <span>{site.role}</span>
+      <span>{site.location}</span>
+      <span>Портфолио {site.year}</span>
+    </p>
+
+    <h1 class="hero__name display">
+      <span class="hero__first">{site.firstName}</span>
+      <span class="hero__last">{site.lastName}</span>
+    </h1>
+
+    <div class="hero__body">
+      <div class="hero__intro">
+        <p class="lead">{site.intro}</p>
+        <div class="actions">
+          <a class="btn btn--accent" href="#projects">Проекты <span aria-hidden="true">↓</span></a>
+          <a class="btn" href="#contacts">Связаться</a>
+        </div>
+      </div>
+
+      <div class="hero__photo">
+        {
+          avatar ? (
+            <Image
+              src={avatar}
+              alt={`${site.firstName} ${site.lastName}, портрет`}
+              widths={[480, 720, 960, 1280, 1600].filter((w) => w < avatar.width).concat(avatar.width)}
+              sizes={avatarSizes}
+              priority
+            />
+          ) : (
+            <div class="hatch hero__photo-empty" role="img" aria-label="Место для фото автора">
+              <span class="hatch__label hatch__label--accent">Фото: src/assets/avatar.jpg</span>
+            </div>
+          )
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- (1) Обо мне -->
+  <section class="section about" id="about" aria-labelledby="about-title">
+    <h2 class="title about__title" id="about-title">(1) Обо мне</h2>
+    <div class="about__body">
+      <p class="lead">{site.about}</p>
+      <dl class="facts">
+        {
+          site.facts.map((fact) => (
+            <div class="facts__row">
+              <dt class="label">{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+
+  <!-- (2) Проекты -->
+  <section class="section" id="projects" aria-labelledby="projects-title">
+    <h2 class="title" id="projects-title">(2) Проекты</h2>
+
+    <ol class="projects" role="list">
+      {
+        projects.map((project, i) => {
+          const { title, summary, tags, year, cover, coverAlt, draft } = project.data;
+          const meta = [...tags, year].filter(Boolean);
+          return (
+            <li class="project">
+              <span class="project__num display" aria-hidden="true">
+                {pad2(i + 1)}
+              </span>
+              <div class="project__body">
+                <h3 class="project__title display">
+                  <a href={href(`projects/${project.id}/`)}>{title}</a>
+                </h3>
+                {summary && <p class="project__summary">{summary}</p>}
+                {meta.length > 0 && (
+                  <ul class="project__tags label" aria-label="Теги и год">
+                    {meta.map((tag) => (
+                      <li>{tag}</li>
+                    ))}
+                  </ul>
+                )}
+                {draft && <p class="project__draft label">Черновик: виден только в режиме разработки</p>}
+              </div>
+              <div class:list={['project__media', { 'project__media--empty': !cover }]}>
+                {cover ? (
+                  <Image
+                    src={cover}
+                    alt={coverAlt ?? `Обложка проекта «${title}»`}
+                    widths={[360, 540, 720, 1080]}
+                    sizes="(min-width: 720px) 27vw, calc(100vw - 40px)"
+                  />
+                ) : (
+                  <div class="hatch project__media-empty" />
+                )}
+              </div>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </section>
+
+  <!-- (3) Навыки -->
+  <section class="section" id="skills" aria-labelledby="skills-title">
+    <h2 class="title" id="skills-title">(3) Навыки</h2>
+
+    <ul class="software display" aria-label="Программы">
+      {site.software.map((name) => <li>{name.replace(' ', ' ')}</li>)}
+    </ul>
+
+    <ul class="extra label" aria-label="Дополнительно">
+      {site.extraSkills.map((skill) => <li>{skill}</li>)}
+    </ul>
+  </section>
+</Base>
+
+<style>
+  /* ---------- Первый экран ---------- */
+  .hero {
+    padding: clamp(24px, 3vw, 44px) var(--pad) 0;
+    border-top: var(--line) solid var(--ink);
+    /* Страховка: пока грузится шрифт, запасной может оказаться шире. */
+    overflow-x: clip;
+  }
+
+  .hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 20px;
+    font-weight: 500;
+    font-size: 0.6875rem;
+  }
+
+  .hero__name {
+    margin-top: clamp(20px, 2.6vw, 36px);
+    font-size: clamp(44px, 13.5vw, 194px);
+    /* Чуть плотнее остальных заголовков (-0.03em), чтобы плашка с фамилией
+       не упиралась в край экрана и в полосу прокрутки. */
+    letter-spacing: -0.04em;
+    /* Имя не переносится: кегль подобран так, чтобы фамилия помещалась
+       в ширину экрана начиная с 320px. */
+    white-space: nowrap;
+  }
+
+  .hero__first,
+  .hero__last {
+    display: block;
+    width: fit-content;
+  }
+
+  /* Фамилия на розовой плашке: розовый только как заливка под чёрным. */
+  .hero__last {
+    position: relative;
+    padding: 0.02em 0.07em 0;
+    background: var(--accent);
+  }
+
+  .hero__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 24.7%);
+    margin-top: clamp(20px, 2.4vw, 32px);
+    border-top: var(--line) solid var(--ink);
+  }
+
+  .hero__intro {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 40px;
+    padding: clamp(24px, 2.4vw, 32px) 32px clamp(28px, 2.8vw, 40px) 0;
+  }
+
+  .hero__intro .lead {
+    max-width: 27em;
+  }
+
+  .hero__photo {
+    border-left: var(--line) solid var(--ink);
+  }
+
+  .hero__photo img,
+  .hero__photo-empty {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+
+  .hero__photo img {
+    object-fit: cover;
+    object-position: 54% 38%;
+    filter: grayscale(1) contrast(1.25);
+  }
+
+  @media (max-width: 719px) {
+    .hero__body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hero__intro {
+      padding-right: 0;
+      gap: 28px;
+    }
+
+    .hero__intro .btn {
+      flex: 1 1 140px;
+    }
+
+    .hero__photo {
+      border-left: 0;
+      border-top: var(--line) solid var(--ink);
+    }
+  }
+
+  /* ---------- Обо мне ---------- */
+  .about {
+    display: grid;
+    grid-template-columns: 25% minmax(0, 1fr);
+  }
+
+  /* В узкой колонке заголовок встаёт столбиком: (1) / Обо / мне. */
+  .about__title {
+    width: min-content;
+  }
+
+  .about .facts {
+    margin-top: clamp(28px, 3.4vw, 48px);
+  }
+
+  @media (max-width: 899px) {
+    .about {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+
+    .about__title {
+      width: auto;
+    }
+  }
+
+  /* ---------- Проекты ---------- */
+  .projects {
+    margin-top: clamp(28px, 3.6vw, 52px);
+    border-top: var(--line) solid var(--ink);
+  }
+
+  .project {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 26.3%;
+    min-height: clamp(160px, 16.5vw, 240px);
+    border-bottom: var(--line) solid var(--ink);
+  }
+
+  .project:hover {
+    background: var(--white);
+  }
+
+  .project__num {
+    min-width: 1.9em;
+    padding: 18px 0.3em 18px 0;
+    font-size: clamp(2.5rem, 4.7vw, 4.25rem);
+    letter-spacing: -0.05em;
+  }
+
+  /* У первого проекта номер стоит на розовом блоке. */
+  .project:first-child .project__num {
+    margin-right: 0.3em;
+    padding-left: 0.2em;
+    padding-right: 0.2em;
+    background: var(--accent);
+  }
+
+  .project__body {
+    padding: 22px 24px 28px 0;
+  }
+
+  .project__title {
+    font-size: clamp(1.25rem, 2.15vw, 1.9375rem);
+    line-height: 1;
+  }
+
+  .project__title a {
+    text-decoration: none;
+  }
+
+  /* Вся строка кликабельна: ссылка в заголовке растянута на строку. */
+  .project__title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .project__title a:focus-visible {
+    outline: 0;
+  }
+
+  .project__title a:focus-visible::after {
+    outline: var(--line) solid var(--ink);
+    outline-offset: -8px;
+  }
+
+  .project__summary {
+    max-width: 52ch;
+    margin-top: 14px;
+  }
+
+  .project__tags {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+
+  .project__tags li:not(:last-child)::after {
+    content: '/';
+    margin: 0 0.75em;
+  }
+
+  .project__draft {
+    width: fit-content;
+    margin-top: 14px;
+    padding: 4px 8px;
+    background: var(--ink);
+    color: var(--white);
+    font-size: 0.6875rem;
+  }
+
+  .project__media {
+    position: relative;
+    border-left: var(--line) solid var(--ink);
+  }
+
+  .project__media img,
+  .project__media-empty {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .project__media img {
+    object-fit: cover;
+  }
+
+  @media (max-width: 719px) {
+    .project {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .project__body {
+      padding-right: 0;
+    }
+
+    .project__media {
+      grid-column: 1 / -1;
+      aspect-ratio: 16 / 9;
+      border-left: 0;
+      border-top: var(--hair) solid var(--ink);
+    }
+
+    /* Пока у проекта нет обложки, на телефоне штриховка не занимает экран. */
+    .project__media--empty {
+      display: none;
+    }
+  }
+
+  /* ---------- Навыки ---------- */
+  .software {
+    margin-top: clamp(20px, 2.6vw, 36px);
+    font-size: clamp(2rem, 7.4vw, 6.625rem);
+    letter-spacing: -0.04em;
+  }
+
+  .software li {
+    display: inline;
+  }
+
+  .software li:not(:last-child)::after {
+    content: ' / ';
+  }
+
+  .extra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 1em;
+    margin-top: clamp(24px, 3vw, 40px);
+    padding-top: 20px;
+    border-top: var(--line) solid var(--ink);
+  }
+
+  .extra li::before {
+    content: '+ ';
+  }
+</style>
