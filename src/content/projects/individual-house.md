@@ -1,6 +1,6 @@
 ---
 title: Индивидуальный жилой дом
-order: 1
+order: 3
 draft: false
 
 year:

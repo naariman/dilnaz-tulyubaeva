@@ -68,7 +68,7 @@ const figures = await Promise.all(
     const full = await getImage({ src: item.src, width: Math.min(item.src.width, 2400) });
     // Во всю ширину встают только панорамные картинки достаточного размера:
     // маленькую лучше показать в колонке, чем растягивать до мыла.
-    const wide = item.src.width / item.src.height >= 1.8 && item.src.width >= 1100;
+    const wide = item.wide || (item.src.width / item.src.height >= 1.8 && item.src.width >= 1100);
     return { ...item, full: full.src, wide };
   }),
 );

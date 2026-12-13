@@ -42,6 +42,7 @@ export function localize(project: Project, locale: Locale) {
         src: item.src,
         alt: itemTr?.alt ?? item.alt,
         caption: itemTr?.caption ?? item.caption,
+        wide: item.wide ?? false,
       };
     }),
   };

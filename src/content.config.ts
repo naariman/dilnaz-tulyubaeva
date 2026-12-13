@@ -58,6 +58,8 @@ const projects = defineCollection({
             src: image(),
             alt: z.string().min(1, 'У каждого изображения должен быть alt'),
             caption: text,
+            // wide: true — картинка встаёт во всю ширину (для листов с чертежами).
+            wide: z.boolean().nullish(),
             kk: caption,
             en: caption,
           }),
